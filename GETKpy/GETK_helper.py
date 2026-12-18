@@ -6,6 +6,12 @@ import shutil
 
 ### ====================================================================================================================
 
+class GETK_Constants():
+    Result = "Result"
+    Message = "Message"
+    Code = "Code"
+
+### ====================================================================================================================
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s | %(levelname)s | %(name)s | %(message)s', 
                     datefmt = '%m/%d/%Y %I:%M:%S') 

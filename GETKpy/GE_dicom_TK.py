@@ -7,7 +7,9 @@ import shutil
 import subprocess
 import pydicom as dicom
 
-from GETK_helper import logging, copytree_non_shutil
+from GETK_helper import logging, copytree_non_shutil, GETK_Constants
+
+
 
 def GE_fix_special_characters_error(directoryDicomFilesToCorrect, 
                                     dcmTemplateFile,
@@ -53,6 +55,7 @@ def GE_fix_special_characters_error(directoryDicomFilesToCorrect,
     #
     # Correct TAGs in all files
     dcmTemplateFile_ds = dicom.read_file(dcmTemplateFile, stop_before_pixels=True)
+    c0 = 0
     for iFile in os.listdir(directoryDicomFilesToCorrect_TEMP):
         thisFile_full = os.path.join(directoryDicomFilesToCorrect_TEMP, iFile)
         if os.path.isdir(thisFile_full):
@@ -68,10 +71,13 @@ def GE_fix_special_characters_error(directoryDicomFilesToCorrect,
             continue
         newName = os.path.join(directoryDicomFilesToCorrect, iFile)
         iDcm_ds.save_as(newName)
+        c0 += 1
     if DELETE_ORIGINALS:
         shutil.rmtree(directoryDicomFilesToCorrect_TEMP)
         logging.debug(f"Deleted originals at {directoryDicomFilesToCorrect_TEMP}.")
-    return True, directoryDicomFilesToCorrect
+    return {GETK_Constants.Code: 0, 
+            GETK_Constants.Result: directoryDicomFilesToCorrect, 
+            GETK_Constants.Message: f"Corrected {c0} DICOM files"}
 
 
 
@@ -165,4 +171,27 @@ def getImagePaths(exam, series):
     res = p1.communicate()[0]
     if len(res.rstrip().split('\n'))-1 <= 0:
         return []
-    return res.rstrip().split('\n')[1:]
+    return res.rstrip().split('\n')[2:]
+    # Following is for MR30 and before
+    # return res.rstrip().split('\n')[1:]
+
+
+def extractSeriesToDirectory(exam, series, output_directory):
+    image_paths = getImagePaths(exam, series)
+    if len(image_paths) == 0:
+        return {GETK_Constants.Code: 1,
+                GETK_Constants.Result: None, 
+                GETK_Constants.Message: f"No images found for exam {exam}, series {series}"}
+    if not os.path.isdir(output_directory):
+        output_base = os.path.split(output_directory)[0]
+        if os.path.isdir(output_base):
+            os.makedirs(output_directory)
+        else:
+            raise OSError(f"Output path does not exist: {output_base}")
+    for iPath in image_paths:
+        if os.path.isfile(iPath):
+            shutil.copy2(iPath, output_directory)
+    return {GETK_Constants.Code: 0,
+            GETK_Constants.Result: output_directory,
+            GETK_Constants.Message: f"Copied {len(image_paths)} images for exam {exam}, series {series} to {output_directory}"}
+
