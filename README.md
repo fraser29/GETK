@@ -58,6 +58,8 @@ Backup gating logs / phyiological gating archives to a remote location
 
 This project relies on pydicom. 
 
+*If your software version is < MR31 read on - otherwise - no action required*
+
 This is not available in the system python on the scanner. 
 
 It is not straight forward to make a virtual environment on the scanner and install external libraries so suggest: 
